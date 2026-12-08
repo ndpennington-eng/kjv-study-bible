@@ -1,0 +1,34 @@
+/* Book of Concord reader styles (uses the host page's CSS variables) */
+.boc-h{font-family:var(--serif);font-size:24px;margin:10px 0 4px;text-align:center}
+.boc-sub{font-family:var(--serif);text-align:center;color:var(--muted);font-size:14px;margin:0 0 14px;line-height:1.4}
+.boc-list li a{min-height:54px}
+.boc-list .cnt{white-space:nowrap;margin-left:10px}
+.boc-note{margin-top:14px;line-height:1.5}
+.boc-crumb{font-family:var(--sans);font-size:13px;color:var(--muted);margin:2px 0 8px}
+.boc-doc{font-family:var(--serif);font-size:var(--fs);line-height:1.62;overflow-wrap:break-word;hyphens:auto;-webkit-hyphens:auto}
+.boc-doc .boc-p{margin:0 0 .85em;text-align:left}
+.boc-doc .boc-s{margin:0 0 .6em;text-align:center;font-style:italic;color:var(--muted)}
+.boc-doc .boc-t1{font-size:1.2em;text-align:center;margin:.5em 0 .2em;line-height:1.25}
+.boc-doc .boc-t2{text-transform:none;letter-spacing:0;color:var(--fg);font-size:1.3em;text-align:center;margin:1.4em 0 .4em;line-height:1.25;scroll-margin-top:calc(60px + var(--top))}
+.boc-doc .boc-t3{font-size:1.12em;text-transform:none;letter-spacing:0;color:var(--fg);margin:1.3em 0 .4em;line-height:1.3;scroll-margin-top:calc(60px + var(--top))}
+.boc-doc .boc-t4{font-size:1em;text-transform:none;letter-spacing:0;color:var(--fg);font-style:italic;margin:1.1em 0 .3em;scroll-margin-top:calc(60px + var(--top))}
+.boc-doc h2,.boc-doc h3,.boc-doc h4,.boc-doc h5{font-family:var(--serif)}
+.boc-doc b.n{font-family:var(--sans);font-size:.62em;font-weight:700;color:var(--accent);margin-right:.2em;white-space:nowrap}
+.boc-doc [id]{scroll-margin-top:calc(60px + var(--top))}
+.boc-doc .boc-hit{animation:bochit 2.6s ease-out}
+@keyframes bochit{0%,45%{background:var(--hl-y)}100%{background:transparent}}
+.boc-doc hr{border:0;border-top:1px solid var(--line);margin:1.5em 0}
+.boc-flag{display:inline-block;font-family:var(--sans);font-size:11px;font-weight:600;color:#8a5a00;background:#fff3cd;border-radius:6px;padding:1px 6px;vertical-align:middle;white-space:nowrap}
+html[data-theme=dark] .boc-flag{background:#4a3b0a;color:#f1d27a}
+.boc-toc{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:0 14px;margin:0 0 16px;font-family:var(--sans)}
+.boc-toc summary{min-height:46px;display:flex;align-items:center;cursor:pointer;font-weight:600;font-size:15px}
+.boc-toc ol{list-style:none;margin:0;padding:0 0 10px;max-height:55vh;overflow:auto;-webkit-overflow-scrolling:touch}
+.boc-toc li a{display:block;padding:9px 0;font-size:15px;line-height:1.3;color:var(--link);text-decoration:none;border-top:1px solid var(--line)}
+.boc-toc li.l3{padding-left:14px}.boc-toc li.l3 a{font-size:14px}
+.boc-pn{margin:24px 0 8px;justify-content:space-between}
+.boc-pn .btn{flex:1 1 45%;text-align:center}
+.boc-sf{position:sticky;top:calc(52px + var(--top));z-index:5;background:var(--bg);padding:6px 0}
+.boc-about p,.boc-about li{line-height:1.55}
+.boc-about ul{padding-left:20px}
+.boc-url{word-break:break-all;font-family:var(--sans);font-size:.82em}
+.boc-more{margin:14px 0;text-align:center}

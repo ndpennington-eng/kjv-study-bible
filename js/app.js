@@ -1,8 +1,8 @@
 /* KJV Study Bible: single-page app (no frameworks, relative paths, works offline). */
 (function(){
 "use strict";
-var APP_VERSION = "1.1.0";
-var D = {kjv:null, luther:null, study:null, xref:null};
+var APP_VERSION = "1.2.0";
+var D = {kjv:null, luther:null, study:null, xref:null, concord:null};
 var NAMES = [], OFFS = [], TOTAL = 0;
 var $view = document.getElementById("view");
 var $title = document.getElementById("title");
@@ -157,6 +157,7 @@ function route(){
       case "empires": return viewEmpires(seg[1]);
       case "glossary": return viewGlossary();
       case "settings": return viewSettings();
+      case "concord": return viewConcord(seg, params);
       case "about": return viewAbout();
     }
   }catch(e){ console.error(e); }
@@ -176,6 +177,7 @@ function viewHome(){
   }
   h += '<div class="seg" role="tablist"><button data-t="OT" class="'+(homeTab==="OT"?"on":"")+'">Old Testament</button><button data-t="NT" class="'+(homeTab==="NT"?"on":"")+'">New Testament</button></div>';
   h += '<ul class="booklist" id="books">'+bookItems(homeTab)+'</ul>';
+  h += '<a class="btn" style="width:100%;margin-top:14px" href="#/concord">The Book of Concord (1921 Triglot) →</a>';
   $view.innerHTML = h;
   document.getElementById("qj").addEventListener("submit", function(e){ e.preventDefault(); quickGo(document.getElementById("qjIn").value); });
   Array.prototype.forEach.call($view.querySelectorAll(".seg button"), function(b){
@@ -554,7 +556,7 @@ window.__kjvImport = function(text){ importFile(new Blob([text],{type:"applicati
 function viewMore(){
   setTitle("More", null); setTab("more"); clearSwipe();
   var h = '<ul class="menu">';
-  [["#/settings","Reading settings","Font size, light / dark / sepia theme"],["#/prefaces","Luther’s Prefaces","All 46 prefaces, verbatim (1932 translation)"],
+  [["#/concord","The Book of Concord","Lutheran Confessions, searchable (1921 Concordia Triglotta)"],["#/settings","Reading settings","Font size, light / dark / sepia theme"],["#/prefaces","Luther’s Prefaces","All 46 prefaces, verbatim (1932 translation)"],
    ["#/timeline","Biblical Timeline","From the patriarchs to the end of the New Testament"],["#/empires","Empire Profiles","Egypt, Assyria, Babylon, Persia, Greece, Rome"],
    ["#/glossary","KJV Word Glossary","Archaic words and their meanings"],["#/about","About & Sources","Texts, licenses, and attribution"]].forEach(function(x){
     h += '<li><a href="'+x[0]+'"><span>'+x[1]+'<span class="sub">'+x[2]+'</span></span></a></li>'; });
@@ -642,6 +644,47 @@ function viewGlossary(){
   });
 }
 
+
+/* ---------- Book of Concord (Concordia Triglotta 1921) ---------- */
+var bocShown = null, BOC_LIMIT = 100;
+function bocHref(id, bi){ if(id==="") return "#/concord"; if(id==="_about") return "#/concord/about"; return "#/concord/"+id+(bi>=0 ? "/b"+bi : ""); }
+function bocGo(bi){
+  var el = bi>=0 && document.getElementById("b"+bi);
+  if(el){ el.scrollIntoView(); el.classList.remove("boc-hit"); void el.offsetWidth; el.classList.add("boc-hit"); } else window.scrollTo(0,0);
+}
+function bocWireSearch(q){
+  var f = document.getElementById("bocSearchForm"); if(!f) return;
+  var i = document.getElementById("bocQ"); if(q) i.value = q;
+  f.addEventListener("submit", function(e){ e.preventDefault(); var v = i.value.trim(); if(v) location.hash = "#/concord/search?q="+encodeURIComponent(v); });
+}
+function viewConcord(seg, params){
+  var sub = seg[1] || "";
+  setTab("more"); clearSwipe();
+  var ready = D.concord ? Promise.resolve(D.concord) : (setTitle("Book of Concord", "#/more"), $view.innerHTML = '<div class="loading">Loading…</div>', need("concord"));
+  ready.then(function(C){
+    if(sub==="" ){ bocShown = null; setTitle("Book of Concord", "#/more"); $view.innerHTML = BOC.homeHTML(C, bocHref); bocWireSearch(""); window.scrollTo(0,0); return; }
+    if(sub==="about"){ bocShown = null; setTitle("About this text", "#/concord"); $view.innerHTML = BOC.aboutHTML(C, bocHref) + '<p><a class="btn" href="#/concord">← Contents</a></p>'; window.scrollTo(0,0); return; }
+    if(sub==="search"){
+      bocShown = null; setTitle("Search: Book of Concord", "#/concord");
+      var q = params.q || "", res = BOC.search(C, q, 0);
+      var hh = '<form class="searchbox" id="bocSearchForm" action="#" role="search"><input id="bocQ" type="search" autocomplete="off" autocapitalize="off" enterkeyhint="search" aria-label="Search the Book of Concord"><button type="submit">Search</button></form>';
+      if(!q) hh += '<p class="muted small">Type words to find. All words must appear in the same paragraph; use "quotes" for an exact phrase.</p>';
+      else hh += '<p class="muted small" id="bocCount">'+res.total+' paragraph'+(res.total===1?'':'s')+' found for <b>'+esc(q)+'</b></p>';
+      hh += '<ul class="results" id="bocRes">'+BOC.resultsHTML(C, res, bocHref, 0, BOC_LIMIT)+'</ul>';
+      if(res.total>BOC_LIMIT) hh += '<p class="boc-more"><button class="btn" id="bocMore">Show more</button></p>';
+      $view.innerHTML = hh; bocWireSearch(q); window.scrollTo(0,0);
+      var mb = document.getElementById("bocMore");
+      if(mb){ var n = BOC_LIMIT; mb.addEventListener("click", function(){ document.getElementById("bocRes").insertAdjacentHTML("beforeend", BOC.resultsHTML(C, res, bocHref, n, n+BOC_LIMIT)); n += BOC_LIMIT; if(n>=res.total) mb.parentNode.removeChild(mb); }); }
+      return;
+    }
+    var d = BOC.docById(C, sub); if(!d){ location.hash = "#/concord"; return; }
+    var bi = seg[2] ? +seg[2].slice(1) : -1;
+    setTitle(d.short, "#/concord");
+    if(bocShown!==d.id || !$view.querySelector(".boc-doc")){ $view.innerHTML = BOC.docHTML(C, d.id, bocHref); bocShown = d.id; }
+    bocGo(bi);
+  }).catch(function(e){ console.error(e); $view.innerHTML = '<div class="empty">Could not load the Book of Concord. If you are offline, open the app once while online so it can be saved for offline use.</div>'; });
+}
+
 /* ---------- about ---------- */
 function viewAbout(){
   setTitle("About & Sources", "#/more"); setTab("more"); clearSwipe();
@@ -651,6 +694,7 @@ function viewAbout(){
     h += '<p>KJV Study Bible is a free, offline study Bible: the King James Version with historical introductions to all 66 books, Martin Luther’s prefaces in a public-domain English translation, cross-references, and personal notes. Everything is stored on your device; nothing is sent anywhere.</p>';
     h += '<h3>Bible text</h3><p>King James Version (1769 Oxford standard text, as distributed by eBible.org / CrossWire as <i>eng-kjv</i>). The KJV is in the public domain in the United States (in the United Kingdom it remains under Crown letters patent). Words in <i>italics</i> are those printed in italics in the KJV; ¶ is the KJV paragraph sign. 66 books, 1,189 chapters, '+TOTAL.toLocaleString()+' verses.</p>';
     h += '<h3>Luther’s prefaces</h3><p>'+esc(L.source.full)+'</p><p><b>Why this is public domain:</b> '+esc(L.source.pd)+'</p><p>'+esc(L.source.scan)+' The text was checked word-by-word against a fresh OCR of the 1932 page images. Luther’s words are never paraphrased or modernized: where Luther wrote no preface to a book, the app shows a clearly labeled excerpt from his general Old or New Testament preface instead.</p>';
+    h += '<h3>Book of Concord</h3><p>The English text of the <i>Concordia Triglotta</i> (St. Louis: Concordia Publishing House, 1921; translated by F. Bente and W. H. T. Dau), which is in the public domain in the United States. This is not the copyrighted 2005 CPH edition. Digital text: Logia Publications / Albert B. Collver III (2001), <span class="boc-url">thebookofconcord.org/wp-content/PDFs/TrigBOC.pdf</span>, checked word-by-word against bookofconcord.org, Project Wittenberg and the 1921 scan at archive.org. Details, sources and known gaps: <a href="#/concord/about">Book of Concord › About this text</a>.</p>';
     h += '<h3>Cross-references</h3><p>'+esc(X.attribution)+' Source: <a href="https://www.openbible.info/labs/cross-references/" rel="noopener">openbible.info/labs/cross-references</a>, licensed under <a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener">Creative Commons Attribution (CC BY)</a>.</p>';
     h += '<h3>Introductions, glossary, timeline, empire profiles</h3><p>Original writing for this app. The introductions are written from a confessional Lutheran perspective while presenting debated questions fairly, giving both the traditional view and the main critical view.</p>';
     h += '<h3>Privacy</h3><p>No accounts, tracking, or network requests after the first load. Bookmarks, highlights, notes and settings live in this browser’s local storage; use Saved › Export to back them up.</p>';
